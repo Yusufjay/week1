@@ -6,13 +6,18 @@ import Card from "@/Pages/Auth/Components/Card";
 import Heading from "@/Pages/Auth/Components/Heading";
 import Form from "@/Pages/Auth/Components/Form";
 
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 
 import { login } from "@/Utils/Apis/AuthApi";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
 
 const Login = () => {
   const navigate = useNavigate();
+  const { user, setUser } = useAuthStateContext();
+
+  // Jika sudah login, langsung arahkan ke halaman admin
+  if (user) return <Navigate to="/admin" />;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -21,9 +26,12 @@ const Login = () => {
 
     try {
       const user = await login(email, password);
-      localStorage.setItem("user", JSON.stringify(user));
+      setUser(user); // simpan ke context + localStorage
       toastSuccess("Login berhasil");
-      navigate("/admin/dashboard");
+
+      setTimeout(() => {
+        navigate("/admin/dashboard");
+      }, 10); // beri waktu React update context
     } catch (err) {
       toastError(err.message);
     }

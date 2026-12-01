@@ -15,6 +15,7 @@ import {
 } from "@/Utils/Apis/MahasiswaApi";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
 
 const emptyForm = { id: null, nim: "", nama: "" };
 
@@ -25,6 +26,8 @@ const Mahasiswa = () => {
   const [isEdit, setIsEdit] = useState(false);
 
   const navigate = useNavigate();
+  const { user } = useAuthStateContext();
+  const permission = user?.permission || [];
 
   const fetchMahasiswa = async () => {
     try {
@@ -118,15 +121,19 @@ const Mahasiswa = () => {
           <Heading as="h2" className="mb-0 text-left">
             Daftar Mahasiswa
           </Heading>
-          <Button onClick={openAddModal}>+ Tambah Mahasiswa</Button>
+          {permission.includes("mahasiswa.create") && (
+            <Button onClick={openAddModal}>+ Tambah Mahasiswa</Button>
+          )}
         </div>
 
-        <MahasiswaTable
-          data={mahasiswa}
-          onEdit={openEditModal}
-          onDelete={handleDelete}
-          onDetail={(id) => navigate(`/admin/mahasiswa/${id}`)}
-        />
+        {permission.includes("mahasiswa.read") && (
+          <MahasiswaTable
+            data={mahasiswa}
+            onEdit={openEditModal}
+            onDelete={handleDelete}
+            onDetail={(id) => navigate(`/admin/mahasiswa/${id}`)}
+          />
+        )}
       </Card>
 
       <MahasiswaModal

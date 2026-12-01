@@ -1,9 +1,11 @@
 import { Navigate } from "react-router-dom";
 
-const ProtectedRoute = ({ children }) => {
-  const isLoggedIn = localStorage.getItem("user");
+import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
 
-  if (!isLoggedIn) {
+const ProtectedRoute = ({ children }) => {
+  const { user } = useAuthStateContext();
+
+  if (!user) {
     return <Navigate to="/" />;
   }
 
