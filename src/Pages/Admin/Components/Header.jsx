@@ -23,8 +23,8 @@ const Header = () => {
   return (
     <header className="bg-white shadow-md">
       <div className="flex justify-between items-center px-6 py-4">
-        <h1 className="text-2xl font-semibold text-gray-800">
-          Login sebagai: <strong>{user?.role}</strong>
+        <h1 className="text-2xl font-semibold text-gray-800 capitalize">
+          {user?.role}
         </h1>
         <div className="relative">
           <Button

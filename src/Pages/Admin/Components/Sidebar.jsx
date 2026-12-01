@@ -14,7 +14,7 @@ const Sidebar = () => {
   return (
     <aside className="bg-blue-800 text-white min-h-screen transition-all duration-300 w-20 lg:w-64">
       <div className="p-4 border-b border-blue-700">
-        <span className="text-2xl font-bold hidden lg:block">Admin</span>
+        <span className="text-2xl font-bold hidden lg:block">{user?.name}</span>
       </div>
       <nav className="p-4 space-y-2">
         {permission.includes("dashboard.page") && (
