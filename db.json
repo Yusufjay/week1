@@ -1,0 +1,33 @@
+{
+  "mahasiswa": [
+    {
+      "id": "1",
+      "nim": "20211001",
+      "nama": "Budi Santoso"
+    },
+    {
+      "id": "2",
+      "nim": "20211002",
+      "nama": "Siti Aminah"
+    },
+    {
+      "id": "3",
+      "nim": "20211003",
+      "nama": "Ahmad Fauzi"
+    }
+  ],
+  "user": [
+    {
+      "id": "1",
+      "name": "Admin 1",
+      "email": "admin@mail.com",
+      "password": "admin123"
+    },
+    {
+      "id": "2",
+      "name": "Mahasiswa 1",
+      "email": "mahasiswa@mail.com",
+      "password": "mahasiswa123"
+    }
+  ]
+}
