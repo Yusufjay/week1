@@ -11,7 +11,17 @@
       "mahasiswa.read",
       "mahasiswa.create",
       "mahasiswa.update",
-      "mahasiswa.delete"
+      "mahasiswa.delete",
+      "dosen.page",
+      "dosen.read",
+      "dosen.create",
+      "dosen.update",
+      "dosen.delete",
+      "matakuliah.page",
+      "matakuliah.read",
+      "matakuliah.create",
+      "matakuliah.update",
+      "matakuliah.delete"
     ]
   },
   {
@@ -21,6 +31,13 @@
     "password": "mahasiswa123",
     "role": "mahasiswa",
     "permission": [
+      "dashboard.page",
+      "mahasiswa.page",
+      "mahasiswa.read",
+      "dosen.page",
+      "dosen.read",
+      "matakuliah.page",
+      "matakuliah.read",
       "krs.page",
       "krs.read"
     ]

@@ -12,9 +12,12 @@ import AdminLayout from "@/Pages/Admin/AdminLayout";
 import ProtectedRoute from "@/Pages/Admin/Components/ProtectedRoute";
 
 import Login from "@/Pages/Auth/Login/Login";
+import Register from "@/Pages/Auth/Register/Register";
 import Dashboard from "@/Pages/Admin/Dashboard/Dashboard";
 import Mahasiswa from "@/Pages/Admin/Mahasiswa/Mahasiswa";
 import MahasiswaDetail from "@/Pages/Admin/MahasiswaDetail/MahasiswaDetail";
+import Dosen from "@/Pages/Admin/Dosen/Dosen";
+import MataKuliah from "@/Pages/Admin/MataKuliah/MataKuliah";
 import PageNotFound from "@/Pages/Error/PageNotFound";
 
 const router = createBrowserRouter([
@@ -25,6 +28,10 @@ const router = createBrowserRouter([
       {
         index: true,
         element: <Login />,
+      },
+      {
+        path: "register",
+        element: <Register />,
       },
     ],
   },
@@ -56,6 +63,14 @@ const router = createBrowserRouter([
             element: <MahasiswaDetail />,
           },
         ],
+      },
+      {
+        path: "dosen",
+        element: <Dosen />,
+      },
+      {
+        path: "matakuliah",
+        element: <MataKuliah />,
       },
     ],
   },

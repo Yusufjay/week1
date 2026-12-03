@@ -30,6 +30,20 @@ const Sidebar = () => {
             <span className="menu-text hidden lg:inline">Mahasiswa</span>
           </NavLink>
         )}
+
+        {permission.includes("dosen.page") && (
+          <NavLink to="/admin/dosen" className={linkClass}>
+            <span>👨‍🏫</span>
+            <span className="menu-text hidden lg:inline">Dosen</span>
+          </NavLink>
+        )}
+
+        {permission.includes("matakuliah.page") && (
+          <NavLink to="/admin/matakuliah" className={linkClass}>
+            <span>📚</span>
+            <span className="menu-text hidden lg:inline">Mata Kuliah</span>
+          </NavLink>
+        )}
       </nav>
     </aside>
   );
