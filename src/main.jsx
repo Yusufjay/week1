@@ -1,9 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { Navigate, createBrowserRouter, RouterProvider } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 
-import './App.css';
+import "./App.css";
 
 import { AuthProvider } from "@/Utils/Contexts/AuthContext";
 
@@ -18,8 +19,12 @@ import Mahasiswa from "@/Pages/Admin/Mahasiswa/Mahasiswa";
 import MahasiswaDetail from "@/Pages/Admin/MahasiswaDetail/MahasiswaDetail";
 import Dosen from "@/Pages/Admin/Dosen/Dosen";
 import MataKuliah from "@/Pages/Admin/MataKuliah/MataKuliah";
+import Kelas from "@/Pages/Admin/Kelas/Kelas";
+import RencanaStudi from "@/Pages/Admin/RencanaStudi/RencanaStudi";
 import User from "@/Pages/Admin/User/User";
 import PageNotFound from "@/Pages/Error/PageNotFound";
+
+const queryClient = new QueryClient();
 
 const router = createBrowserRouter([
   {
@@ -60,7 +65,7 @@ const router = createBrowserRouter([
             element: <Mahasiswa />,
           },
           {
-            path: ":id", // sebelumnya pakai nim
+            path: ":id",
             element: <MahasiswaDetail />,
           },
         ],
@@ -72,6 +77,14 @@ const router = createBrowserRouter([
       {
         path: "matakuliah",
         element: <MataKuliah />,
+      },
+      {
+        path: "kelas",
+        element: <Kelas />,
+      },
+      {
+        path: "rencana-studi",
+        element: <RencanaStudi />,
       },
       {
         path: "users",
@@ -87,9 +100,11 @@ const router = createBrowserRouter([
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <AuthProvider>
-      <Toaster position="top-right" />
-      <RouterProvider router={router} />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <Toaster position="top-right" />
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </QueryClientProvider>
   </React.StrictMode>
 );

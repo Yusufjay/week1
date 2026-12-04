@@ -22,6 +22,16 @@
       "matakuliah.create",
       "matakuliah.update",
       "matakuliah.delete",
+      "kelas.page",
+      "kelas.read",
+      "kelas.create",
+      "kelas.update",
+      "kelas.delete",
+      "rencana-studi.page",
+      "rencana-studi.read",
+      "rencana-studi.create",
+      "rencana-studi.update",
+      "rencana-studi.delete",
       "user.page",
       "user.update"
     ]
@@ -40,6 +50,10 @@
       "dosen.read",
       "matakuliah.page",
       "matakuliah.read",
+      "kelas.page",
+      "kelas.read",
+      "rencana-studi.page",
+      "rencana-studi.read",
       "krs.page",
       "krs.read"
     ]

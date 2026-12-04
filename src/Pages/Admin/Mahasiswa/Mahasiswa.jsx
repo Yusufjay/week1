@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Card from "@/Pages/Admin/Components/Card";
@@ -8,19 +8,20 @@ import MahasiswaTable from "@/Pages/Admin/Mahasiswa/MahasiswaTable";
 import MahasiswaModal from "@/Pages/Admin/Mahasiswa/MahasiswaModal";
 
 import {
-  getAllMahasiswa,
-  storeMahasiswa,
-  updateMahasiswa,
-  deleteMahasiswa,
-} from "@/Utils/Apis/MahasiswaApi";
+  useMahasiswa,
+  useStoreMahasiswa,
+  useUpdateMahasiswa,
+  useDeleteMahasiswa,
+} from "@/Utils/Hooks/useMahasiswa";
+import { useKelas } from "@/Utils/Hooks/useKelas";
+import { useMataKuliah } from "@/Utils/Hooks/useMataKuliah";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
-import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
 
-const emptyForm = { id: null, nim: "", nama: "" };
+const emptyForm = { id: null, nim: "", nama: "", max_sks: 20 };
 
 const Mahasiswa = () => {
-  const [mahasiswa, setMahasiswa] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
@@ -29,18 +30,13 @@ const Mahasiswa = () => {
   const { user } = useAuthStateContext();
   const permission = user?.permission || [];
 
-  const fetchMahasiswa = async () => {
-    try {
-      const res = await getAllMahasiswa();
-      setMahasiswa(res.data);
-    } catch {
-      toastError("Gagal mengambil data mahasiswa");
-    }
-  };
+  const { data: mahasiswa = [], isLoading } = useMahasiswa();
+  const { data: kelas = [] } = useKelas();
+  const { data: mataKuliah = [] } = useMataKuliah();
 
-  useEffect(() => {
-    fetchMahasiswa();
-  }, []);
+  const { mutate: store } = useStoreMahasiswa();
+  const { mutate: update } = useUpdateMahasiswa();
+  const { mutate: remove } = useDeleteMahasiswa();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -60,58 +56,58 @@ const Mahasiswa = () => {
 
   const openEditModal = (mhs) => {
     setIsEdit(true);
-    setForm({ id: mhs.id, nim: mhs.nim, nama: mhs.nama });
+    setForm({
+      id: mhs.id,
+      nim: mhs.nim,
+      nama: mhs.nama,
+      max_sks: mhs.max_sks || 20,
+    });
     setIsModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!form.nim || !form.nama) {
-      toastError("NIM dan Nama wajib diisi");
+    const payload = {
+      nim: form.nim.trim(),
+      nama: form.nama.trim(),
+      max_sks: Number(form.max_sks),
+    };
+
+    if (!payload.nim || !payload.nama || !payload.max_sks) {
+      toastError("NIM, Nama, dan Max SKS wajib diisi");
       return;
     }
 
     if (isEdit) {
-      confirmUpdate(async () => {
-        try {
-          await updateMahasiswa(form.id, { nim: form.nim, nama: form.nama });
-          toastSuccess("Data berhasil diperbarui");
-          closeModal();
-          fetchMahasiswa();
-        } catch {
-          toastError("Gagal memperbarui data");
-        }
+      confirmUpdate(() => {
+        update({ id: form.id, data: payload });
+        closeModal();
       });
       return;
     }
 
-    const exists = mahasiswa.find((m) => m.nim === form.nim);
+    const exists = mahasiswa.find((m) => m.nim === payload.nim);
     if (exists) {
       toastError("NIM sudah terdaftar!");
       return;
     }
 
-    try {
-      await storeMahasiswa({ nim: form.nim, nama: form.nama });
-      toastSuccess("Data berhasil ditambahkan");
-      closeModal();
-      fetchMahasiswa();
-    } catch {
-      toastError("Gagal menambahkan data");
-    }
+    store(payload);
+    closeModal();
   };
 
   const handleDelete = (id) => {
-    confirmDelete(async () => {
-      try {
-        await deleteMahasiswa(id);
-        toastSuccess("Data berhasil dihapus");
-        fetchMahasiswa();
-      } catch {
-        toastError("Gagal menghapus data");
-      }
+    confirmDelete(() => {
+      remove(id);
     });
+  };
+
+  const getTotalSks = (mhsId) => {
+    return kelas
+      .filter((k) => (k.mahasiswa_ids || []).includes(mhsId))
+      .map((k) => mataKuliah.find((mk) => mk.id === k.mata_kuliah_id)?.sks || 0)
+      .reduce((a, b) => a + b, 0);
   };
 
   return (
@@ -126,13 +122,18 @@ const Mahasiswa = () => {
           )}
         </div>
 
-        {permission.includes("mahasiswa.read") && (
-          <MahasiswaTable
-            data={mahasiswa}
-            onEdit={openEditModal}
-            onDelete={handleDelete}
-            onDetail={(id) => navigate(`/admin/mahasiswa/${id}`)}
-          />
+        {isLoading ? (
+          <p className="text-center py-4 text-gray-500">Memuat data mahasiswa...</p>
+        ) : (
+          permission.includes("mahasiswa.read") && (
+            <MahasiswaTable
+              data={mahasiswa}
+              onEdit={openEditModal}
+              onDelete={handleDelete}
+              onDetail={(id) => navigate(`/admin/mahasiswa/${id}`)}
+              getTotalSks={getTotalSks}
+            />
+          )
         )}
       </Card>
 

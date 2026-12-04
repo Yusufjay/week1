@@ -45,6 +45,20 @@ const Sidebar = () => {
           </NavLink>
         )}
 
+        {permission.includes("kelas.page") && (
+          <NavLink to="/admin/kelas" className={linkClass}>
+            <span>🏫</span>
+            <span className="menu-text hidden lg:inline">Kelas</span>
+          </NavLink>
+        )}
+
+        {permission.includes("rencana-studi.page") && (
+          <NavLink to="/admin/rencana-studi" className={linkClass}>
+            <span>📝</span>
+            <span className="menu-text hidden lg:inline">Rencana Studi</span>
+          </NavLink>
+        )}
+
         {permission.includes("user.page") && (
           <NavLink to="/admin/users" className={linkClass}>
             <span>🔐</span>

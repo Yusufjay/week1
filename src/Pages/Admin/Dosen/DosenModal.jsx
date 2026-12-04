@@ -44,6 +44,19 @@ const DosenModal = ({ isOpen, isEdit, form, onChange, onClose, onSubmit }) => {
               required
             />
           </div>
+          <div>
+            <Label htmlFor="max_sks">Max SKS Mengajar</Label>
+            <Input
+              type="number"
+              name="max_sks"
+              min="1"
+              max="24"
+              value={form.max_sks}
+              onChange={onChange}
+              placeholder="Masukkan Max SKS"
+              required
+            />
+          </div>
           <div className="flex justify-end space-x-2">
             <Button type="button" variant="secondary" onClick={onClose}>
               Batal

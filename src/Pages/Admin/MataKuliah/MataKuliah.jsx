@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
@@ -7,19 +7,18 @@ import MataKuliahTable from "@/Pages/Admin/MataKuliah/MataKuliahTable";
 import MataKuliahModal from "@/Pages/Admin/MataKuliah/MataKuliahModal";
 
 import {
-  getAllMataKuliah,
-  storeMataKuliah,
-  updateMataKuliah,
-  deleteMataKuliah,
-} from "@/Utils/Apis/MataKuliahApi";
+  useMataKuliah,
+  useStoreMataKuliah,
+  useUpdateMataKuliah,
+  useDeleteMataKuliah,
+} from "@/Utils/Hooks/useMataKuliah";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
-import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
 
 const emptyForm = { id: null, kode: "", nama: "", sks: "" };
 
 const MataKuliah = () => {
-  const [mataKuliah, setMataKuliah] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
@@ -27,18 +26,10 @@ const MataKuliah = () => {
   const { user } = useAuthStateContext();
   const permission = user?.permission || [];
 
-  const fetchMataKuliah = async () => {
-    try {
-      const res = await getAllMataKuliah();
-      setMataKuliah(res.data);
-    } catch {
-      toastError("Gagal mengambil data mata kuliah");
-    }
-  };
-
-  useEffect(() => {
-    fetchMataKuliah();
-  }, []);
+  const { data: mataKuliah = [], isLoading } = useMataKuliah();
+  const { mutate: store } = useStoreMataKuliah();
+  const { mutate: update } = useUpdateMataKuliah();
+  const { mutate: remove } = useDeleteMataKuliah();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -62,7 +53,7 @@ const MataKuliah = () => {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
     const payload = {
@@ -82,15 +73,9 @@ const MataKuliah = () => {
     }
 
     if (isEdit) {
-      confirmUpdate(async () => {
-        try {
-          await updateMataKuliah(form.id, payload);
-          toastSuccess("Mata kuliah berhasil diperbarui");
-          closeModal();
-          fetchMataKuliah();
-        } catch {
-          toastError("Gagal memperbarui mata kuliah");
-        }
+      confirmUpdate(() => {
+        update({ id: form.id, data: payload });
+        closeModal();
       });
       return;
     }
@@ -101,25 +86,13 @@ const MataKuliah = () => {
       return;
     }
 
-    try {
-      await storeMataKuliah(payload);
-      toastSuccess("Mata kuliah berhasil ditambahkan");
-      closeModal();
-      fetchMataKuliah();
-    } catch {
-      toastError("Gagal menambahkan mata kuliah");
-    }
+    store(payload);
+    closeModal();
   };
 
   const handleDelete = (id) => {
-    confirmDelete(async () => {
-      try {
-        await deleteMataKuliah(id);
-        toastSuccess("Mata kuliah berhasil dihapus");
-        fetchMataKuliah();
-      } catch {
-        toastError("Gagal menghapus mata kuliah");
-      }
+    confirmDelete(() => {
+      remove(id);
     });
   };
 
@@ -135,12 +108,16 @@ const MataKuliah = () => {
           )}
         </div>
 
-        {permission.includes("matakuliah.read") && (
-          <MataKuliahTable
-            data={mataKuliah}
-            onEdit={openEditModal}
-            onDelete={handleDelete}
-          />
+        {isLoading ? (
+          <p className="text-center py-4 text-gray-500">Memuat data mata kuliah...</p>
+        ) : (
+          permission.includes("matakuliah.read") && (
+            <MataKuliahTable
+              data={mataKuliah}
+              onEdit={openEditModal}
+              onDelete={handleDelete}
+            />
+          )
         )}
       </Card>
 

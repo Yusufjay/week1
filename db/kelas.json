@@ -1,0 +1,24 @@
+[
+  {
+    "id": "1",
+    "kode": "A11.4701-01",
+    "nama": "Pemrograman Sisi Klien A",
+    "mata_kuliah_id": "1",
+    "dosen_id": "1",
+    "hari": "Selasa",
+    "jam": "08:40 - 10:20",
+    "ruang": "H.4.1",
+    "mahasiswa_ids": ["1", "2"]
+  },
+  {
+    "id": "2",
+    "kode": "A11.4702-01",
+    "nama": "Basis Data A",
+    "mata_kuliah_id": "2",
+    "dosen_id": "2",
+    "hari": "Kamis",
+    "jam": "10:20 - 12:00",
+    "ruang": "H.5.2",
+    "mahasiswa_ids": ["1", "3"]
+  }
+]

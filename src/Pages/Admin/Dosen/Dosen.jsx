@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
@@ -7,19 +7,18 @@ import DosenTable from "@/Pages/Admin/Dosen/DosenTable";
 import DosenModal from "@/Pages/Admin/Dosen/DosenModal";
 
 import {
-  getAllDosen,
-  storeDosen,
-  updateDosen,
-  deleteDosen,
-} from "@/Utils/Apis/DosenApi";
+  useDosen,
+  useStoreDosen,
+  useUpdateDosen,
+  useDeleteDosen,
+} from "@/Utils/Hooks/useDosen";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
-import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
 
-const emptyForm = { id: null, nidn: "", nama: "" };
+const emptyForm = { id: null, nidn: "", nama: "", max_sks: 12 };
 
 const Dosen = () => {
-  const [dosen, setDosen] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
@@ -27,18 +26,10 @@ const Dosen = () => {
   const { user } = useAuthStateContext();
   const permission = user?.permission || [];
 
-  const fetchDosen = async () => {
-    try {
-      const res = await getAllDosen();
-      setDosen(res.data);
-    } catch {
-      toastError("Gagal mengambil data dosen");
-    }
-  };
-
-  useEffect(() => {
-    fetchDosen();
-  }, []);
+  const { data: dosen = [], isLoading } = useDosen();
+  const { mutate: store } = useStoreDosen();
+  const { mutate: update } = useUpdateDosen();
+  const { mutate: remove } = useDeleteDosen();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -58,14 +49,23 @@ const Dosen = () => {
 
   const openEditModal = (dsn) => {
     setIsEdit(true);
-    setForm({ id: dsn.id, nidn: dsn.nidn, nama: dsn.nama });
+    setForm({
+      id: dsn.id,
+      nidn: dsn.nidn,
+      nama: dsn.nama,
+      max_sks: dsn.max_sks || 12,
+    });
     setIsModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
-    const payload = { nidn: form.nidn.trim(), nama: form.nama.trim() };
+    const payload = {
+      nidn: form.nidn.trim(),
+      nama: form.nama.trim(),
+      max_sks: Number(form.max_sks) || 12,
+    };
 
     if (!payload.nidn || !payload.nama) {
       toastError("NIDN dan Nama wajib diisi");
@@ -73,15 +73,9 @@ const Dosen = () => {
     }
 
     if (isEdit) {
-      confirmUpdate(async () => {
-        try {
-          await updateDosen(form.id, payload);
-          toastSuccess("Data dosen berhasil diperbarui");
-          closeModal();
-          fetchDosen();
-        } catch {
-          toastError("Gagal memperbarui data dosen");
-        }
+      confirmUpdate(() => {
+        update({ id: form.id, data: payload });
+        closeModal();
       });
       return;
     }
@@ -92,25 +86,13 @@ const Dosen = () => {
       return;
     }
 
-    try {
-      await storeDosen(payload);
-      toastSuccess("Data dosen berhasil ditambahkan");
-      closeModal();
-      fetchDosen();
-    } catch {
-      toastError("Gagal menambahkan data dosen");
-    }
+    store(payload);
+    closeModal();
   };
 
   const handleDelete = (id) => {
-    confirmDelete(async () => {
-      try {
-        await deleteDosen(id);
-        toastSuccess("Data dosen berhasil dihapus");
-        fetchDosen();
-      } catch {
-        toastError("Gagal menghapus data dosen");
-      }
+    confirmDelete(() => {
+      remove(id);
     });
   };
 
@@ -126,12 +108,16 @@ const Dosen = () => {
           )}
         </div>
 
-        {permission.includes("dosen.read") && (
-          <DosenTable
-            data={dosen}
-            onEdit={openEditModal}
-            onDelete={handleDelete}
-          />
+        {isLoading ? (
+          <p className="text-center py-4 text-gray-500">Memuat data dosen...</p>
+        ) : (
+          permission.includes("dosen.read") && (
+            <DosenTable
+              data={dosen}
+              onEdit={openEditModal}
+              onDelete={handleDelete}
+            />
+          )
         )}
       </Card>
 

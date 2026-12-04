@@ -43,16 +43,29 @@ const MahasiswaModal = ({
           <div>
             <Label htmlFor="nama">Nama</Label>
             <Input
-	            type="text"
-                name="nama"
-                value={form.nama}
-                onChange={onChange}
-                placeholder="Masukkan Nama"
-                required
+              type="text"
+              name="nama"
+              value={form.nama}
+              onChange={onChange}
+              placeholder="Masukkan Nama"
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="max_sks">Max SKS</Label>
+            <Input
+              type="number"
+              name="max_sks"
+              min="1"
+              max="24"
+              value={form.max_sks}
+              onChange={onChange}
+              placeholder="Masukkan Max SKS"
+              required
             />
           </div>
           <div className="flex justify-end space-x-2">
-            <Button type="button" onClick={onClose}>
+            <Button type="button" variant="secondary" onClick={onClose}>
               Batal
             </Button>
             <Button type="submit">Simpan</Button>

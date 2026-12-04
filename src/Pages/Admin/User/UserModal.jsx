@@ -5,6 +5,8 @@ const ALL_PERMISSIONS = [
   "mahasiswa.page", "mahasiswa.create", "mahasiswa.read", "mahasiswa.update", "mahasiswa.delete",
   "dosen.page", "dosen.create", "dosen.read", "dosen.update", "dosen.delete",
   "matakuliah.page", "matakuliah.create", "matakuliah.read", "matakuliah.update", "matakuliah.delete",
+  "kelas.page", "kelas.create", "kelas.read", "kelas.update", "kelas.delete",
+  "rencana-studi.page", "rencana-studi.create", "rencana-studi.read", "rencana-studi.update", "rencana-studi.delete",
   "user.page", "user.update",
 ];
 
