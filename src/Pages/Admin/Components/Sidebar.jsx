@@ -44,6 +44,13 @@ const Sidebar = () => {
             <span className="menu-text hidden lg:inline">Mata Kuliah</span>
           </NavLink>
         )}
+
+        {permission.includes("user.page") && (
+          <NavLink to="/admin/users" className={linkClass}>
+            <span>🔐</span>
+            <span className="menu-text hidden lg:inline">Manajemen User</span>
+          </NavLink>
+        )}
       </nav>
     </aside>
   );

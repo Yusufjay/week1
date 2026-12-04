@@ -21,7 +21,9 @@
       "matakuliah.read",
       "matakuliah.create",
       "matakuliah.update",
-      "matakuliah.delete"
+      "matakuliah.delete",
+      "user.page",
+      "user.update"
     ]
   },
   {
