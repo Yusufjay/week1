@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
+import Pagination from "@/Pages/Admin/Components/Pagination";
 import KelasTable from "@/Pages/Admin/Kelas/KelasTable";
 import KelasModal from "@/Pages/Admin/Kelas/KelasModal";
 
@@ -14,6 +15,7 @@ import {
 } from "@/Utils/Hooks/useKelas";
 import { useMataKuliah } from "@/Utils/Hooks/useMataKuliah";
 import { useDosen } from "@/Utils/Hooks/useDosen";
+import { usePagination } from "@/Utils/Hooks/usePagination";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
@@ -34,6 +36,9 @@ const Kelas = () => {
   const [form, setForm] = useState(emptyForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("kode");
+  const [sortOrder, setSortOrder] = useState("asc");
 
   const { user } = useAuthStateContext();
   const permission = user?.permission || [];
@@ -45,6 +50,35 @@ const Kelas = () => {
   const { mutate: store } = useStoreKelas();
   const { mutate: update } = useUpdateKelas();
   const { mutate: remove } = useDeleteKelas();
+
+  const filteredKelas = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = q
+      ? kelas.filter((k) => {
+          const mk = mataKuliah.find((m) => m.id === k.mata_kuliah_id);
+          const dsn = dosen.find((d) => d.id === k.dosen_id);
+          return [
+            k.kode,
+            k.nama,
+            k.hari,
+            k.ruang,
+            mk?.kode,
+            mk?.nama,
+            dsn?.nidn,
+            dsn?.nama,
+          ].some((v) => v?.toLowerCase().includes(q));
+        })
+      : kelas;
+
+    return [...filtered].sort((a, b) => {
+      const valA = String(a[sortBy] ?? "").toLowerCase();
+      const valB = String(b[sortBy] ?? "").toLowerCase();
+      const cmp = valA.localeCompare(valB, "id", { numeric: true });
+      return sortOrder === "asc" ? cmp : -cmp;
+    });
+  }, [kelas, mataKuliah, dosen, search, sortBy, sortOrder]);
+
+  const pagination = usePagination(filteredKelas, 5);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -141,17 +175,58 @@ const Kelas = () => {
           )}
         </div>
 
+        {/* Search & Sort */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          <input
+            type="text"
+            placeholder="Cari kode kelas, mata kuliah, dosen, hari, atau ruang..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm flex-grow focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm bg-white"
+          >
+            <option value="kode">Urutkan: Kode Kelas</option>
+            <option value="nama">Urutkan: Nama Kelas</option>
+            <option value="hari">Urutkan: Hari</option>
+            <option value="ruang">Urutkan: Ruang</option>
+          </select>
+          <select
+            value={sortOrder}
+            onChange={(e) => {
+              setSortOrder(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm bg-white"
+          >
+            <option value="asc">Asc (A-Z)</option>
+            <option value="desc">Desc (Z-A)</option>
+          </select>
+        </div>
+
         {isLoading ? (
           <p className="text-center py-4 text-gray-500">Memuat data kelas...</p>
         ) : (
           permission.includes("kelas.read") && (
-            <KelasTable
-              data={kelas}
-              mataKuliah={mataKuliah}
-              dosen={dosen}
-              onEdit={openEditModal}
-              onDelete={handleDelete}
-            />
+            <>
+              <KelasTable
+                data={pagination.pageData}
+                mataKuliah={mataKuliah}
+                dosen={dosen}
+                onEdit={openEditModal}
+                onDelete={handleDelete}
+              />
+              <Pagination {...pagination} />
+            </>
           )
         )}
       </Card>

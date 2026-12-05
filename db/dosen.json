@@ -1,4 +1,10 @@
 [
   { "id": "1", "nidn": "0610018801", "nama": "Dr. Budi Santoso, M.Kom", "max_sks": 12 },
-  { "id": "2", "nidn": "0615049002", "nama": "Siti Aminah, M.T", "max_sks": 10 }
+  { "id": "2", "nidn": "0615049002", "nama": "Siti Aminah, M.T", "max_sks": 10 },
+  { "id": "3", "nidn": "0612038503", "nama": "Ir. Hendra Wijaya, M.Cs", "max_sks": 14 },
+  { "id": "4", "nidn": "0620088704", "nama": "Dr. Ratna Sari, M.Kom", "max_sks": 16 },
+  { "id": "5", "nidn": "0605118905", "nama": "Agus Setiawan, M.T", "max_sks": 12 },
+  { "id": "6", "nidn": "0618069106", "nama": "Lina Marlina, M.Kom", "max_sks": 10 },
+  { "id": "7", "nidn": "0625098407", "nama": "Prof. Bambang Suryono, Ph.D", "max_sks": 12 },
+  { "id": "8", "nidn": "0614029208", "nama": "Yusuf Hidayat, M.Cs", "max_sks": 14 }
 ]

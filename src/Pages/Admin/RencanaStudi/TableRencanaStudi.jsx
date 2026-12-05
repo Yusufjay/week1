@@ -4,6 +4,7 @@ import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
 
 export default function TableRencanaStudi({
   kelas = [],
+  allKelas,
   mahasiswa = [],
   dosen = [],
   mataKuliah = [],
@@ -124,7 +125,7 @@ export default function TableRencanaStudi({
                 <tbody>
                   {mhsInClass.length > 0 ? (
                     mhsInClass.map((m, i) => {
-                      const totalSks = kelas
+                      const totalSks = (allKelas || kelas)
                         .filter((k) => (k.mahasiswa_ids || []).includes(m.id))
                         .map(
                           (k) =>

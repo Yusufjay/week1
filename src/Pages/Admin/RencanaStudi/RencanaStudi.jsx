@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
+import Pagination from "@/Pages/Admin/Components/Pagination";
 import TableRencanaStudi from "@/Pages/Admin/RencanaStudi/TableRencanaStudi";
 import ModalRencanaStudi from "@/Pages/Admin/RencanaStudi/ModalRencanaStudi";
 
@@ -15,6 +16,7 @@ import {
 import { useDosen } from "@/Utils/Hooks/useDosen";
 import { useMahasiswa } from "@/Utils/Hooks/useMahasiswa";
 import { useMataKuliah } from "@/Utils/Hooks/useMataKuliah";
+import { usePagination } from "@/Utils/Hooks/usePagination";
 import { confirmDelete } from "@/Utils/Helpers/SwalHelpers";
 import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
@@ -47,6 +49,38 @@ const RencanaStudi = () => {
   const [form, setForm] = useState(emptyForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("kelas"); // "kelas" | "mahasiswa"
+  const [search, setSearch] = useState("");
+
+  const filteredKelas = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return kelas;
+    return kelas.filter((k) => {
+      const mk = mataKuliah.find((m) => m.id === k.mata_kuliah_id);
+      const dsn = dosen.find((d) => d.id === k.dosen_id);
+      return [
+        k.kode,
+        k.nama,
+        k.hari,
+        k.ruang,
+        mk?.kode,
+        mk?.nama,
+        dsn?.nidn,
+        dsn?.nama,
+      ].some((v) => v?.toLowerCase().includes(q));
+    });
+  }, [kelas, mataKuliah, dosen, search]);
+
+  const filteredMahasiswa = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return mahasiswa;
+    return mahasiswa.filter(
+      (m) =>
+        m.nim?.toLowerCase().includes(q) || m.nama?.toLowerCase().includes(q)
+    );
+  }, [mahasiswa, search]);
+
+  const kelasPagination = usePagination(filteredKelas, 5);
+  const mahasiswaPagination = usePagination(filteredMahasiswa, 5);
 
   const getMaxSks = (id) => mahasiswa.find((m) => m.id === id)?.max_sks || 20;
   const getDosenMaxSks = (id) => dosen.find((d) => d.id === id)?.max_sks || 12;
@@ -197,10 +231,13 @@ const RencanaStudi = () => {
         </div>
 
         {/* Switcher tampilan per Kelas / per Mahasiswa */}
-        <div className="flex border-b mb-6 space-x-2">
+        <div className="flex border-b mb-4 space-x-2">
           <button
             type="button"
-            onClick={() => setActiveTab("kelas")}
+            onClick={() => {
+              setActiveTab("kelas");
+              setSearch("");
+            }}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition cursor-pointer ${
               activeTab === "kelas"
                 ? "border-blue-600 text-blue-600"
@@ -211,7 +248,10 @@ const RencanaStudi = () => {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab("mahasiswa")}
+            onClick={() => {
+              setActiveTab("mahasiswa");
+              setSearch("");
+            }}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition cursor-pointer ${
               activeTab === "mahasiswa"
                 ? "border-blue-600 text-blue-600"
@@ -222,6 +262,25 @@ const RencanaStudi = () => {
           </button>
         </div>
 
+        {/* Search */}
+        <div className="mb-4">
+          <input
+            type="text"
+            placeholder={
+              activeTab === "kelas"
+                ? "Cari kode kelas, mata kuliah, dosen, hari, atau ruang..."
+                : "Cari NIM atau nama mahasiswa..."
+            }
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              kelasPagination.setPage(1);
+              mahasiswaPagination.setPage(1);
+            }}
+            className="w-full border border-gray-300 px-3 py-1.5 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
         {isLoading ? (
           <p className="text-center py-4 text-gray-500">Memuat data rencana studi...</p>
         ) : !permission.includes("rencana-studi.read") ? (
@@ -229,115 +288,128 @@ const RencanaStudi = () => {
             Anda tidak memiliki izin untuk melihat rencana studi.
           </p>
         ) : activeTab === "kelas" ? (
-          <TableRencanaStudi
-            kelas={kelas}
-            mahasiswa={mahasiswa}
-            dosen={dosen}
-            mataKuliah={mataKuliah}
-            selectedMhs={selectedMhs}
-            setSelectedMhs={setSelectedMhs}
-            selectedDsn={selectedDsn}
-            setSelectedDsn={setSelectedDsn}
-            handleAddMahasiswa={handleAddMahasiswa}
-            handleDeleteMahasiswa={handleDeleteMahasiswa}
-            handleChangeDosen={handleChangeDosen}
-            handleDeleteKelas={handleDeleteKelas}
-          />
+          <>
+            <TableRencanaStudi
+              kelas={kelasPagination.pageData}
+              allKelas={kelas}
+              mahasiswa={mahasiswa}
+              dosen={dosen}
+              mataKuliah={mataKuliah}
+              selectedMhs={selectedMhs}
+              setSelectedMhs={setSelectedMhs}
+              selectedDsn={selectedDsn}
+              setSelectedDsn={setSelectedDsn}
+              handleAddMahasiswa={handleAddMahasiswa}
+              handleDeleteMahasiswa={handleDeleteMahasiswa}
+              handleChangeDosen={handleChangeDosen}
+              handleDeleteKelas={handleDeleteKelas}
+            />
+            <Pagination {...kelasPagination} />
+          </>
         ) : (
-          <div className="space-y-6">
-            {mahasiswa.map((mhs) => {
-              const kelasDiambil = kelas.filter((k) =>
-                (k.mahasiswa_ids || []).includes(mhs.id)
-              );
-              const totalSks = kelasDiambil
-                .map(
-                  (k) =>
-                    mataKuliah.find((mk) => mk.id === k.mata_kuliah_id)?.sks || 0
-                )
-                .reduce((a, b) => a + b, 0);
+          <>
+            <div className="space-y-6">
+              {mahasiswaPagination.pageData.length > 0 ? (
+                mahasiswaPagination.pageData.map((mhs) => {
+                  const kelasDiambil = kelas.filter((k) =>
+                    (k.mahasiswa_ids || []).includes(mhs.id)
+                  );
+                  const totalSks = kelasDiambil
+                    .map(
+                      (k) =>
+                        mataKuliah.find((mk) => mk.id === k.mata_kuliah_id)?.sks || 0
+                    )
+                    .reduce((a, b) => a + b, 0);
 
-              return (
-                <div
-                  key={mhs.id}
-                  className="border rounded-lg shadow-sm bg-white overflow-hidden"
-                >
-                  <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b bg-gray-50">
-                    <div>
-                      <h3 className="text-base font-semibold text-gray-800">
-                        {mhs.nama}{" "}
-                        <span className="text-sm font-normal text-gray-500">
-                          (NIM: {mhs.nim})
+                  return (
+                    <div
+                      key={mhs.id}
+                      className="border rounded-lg shadow-sm bg-white overflow-hidden"
+                    >
+                      <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b bg-gray-50">
+                        <div>
+                          <h3 className="text-base font-semibold text-gray-800">
+                            {mhs.nama}{" "}
+                            <span className="text-sm font-normal text-gray-500">
+                              (NIM: {mhs.nim})
+                            </span>
+                          </h3>
+                        </div>
+                        <span className="text-sm font-medium text-blue-700 bg-blue-50 px-3 py-1 rounded">
+                          Total SKS: {totalSks} / {mhs.max_sks || 20} SKS
                         </span>
-                      </h3>
-                    </div>
-                    <span className="text-sm font-medium text-blue-700 bg-blue-50 px-3 py-1 rounded">
-                      Total SKS: {totalSks} / {mhs.max_sks || 20} SKS
-                    </span>
-                  </div>
+                      </div>
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-gray-700">
-                      <thead className="bg-blue-600 text-white">
-                        <tr>
-                          <th className="py-2 px-4 text-left">Kode Kelas</th>
-                          <th className="py-2 px-4 text-left">Nama Kelas</th>
-                          <th className="py-2 px-4 text-left">Mata Kuliah</th>
-                          <th className="py-2 px-4 text-left">Dosen Pengampu</th>
-                          <th className="py-2 px-4 text-left">Hari</th>
-                          <th className="py-2 px-4 text-left">Jam</th>
-                          <th className="py-2 px-4 text-left">Ruang</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {kelasDiambil.length > 0 ? (
-                          kelasDiambil.map((kls, idx) => {
-                            const mk = mataKuliah.find(
-                              (m) => m.id === kls.mata_kuliah_id
-                            );
-                            const dsn = dosen.find((d) => d.id === kls.dosen_id);
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-gray-700">
+                          <thead className="bg-blue-600 text-white">
+                            <tr>
+                              <th className="py-2 px-4 text-left">Kode Kelas</th>
+                              <th className="py-2 px-4 text-left">Nama Kelas</th>
+                              <th className="py-2 px-4 text-left">Mata Kuliah</th>
+                              <th className="py-2 px-4 text-left">Dosen Pengampu</th>
+                              <th className="py-2 px-4 text-left">Hari</th>
+                              <th className="py-2 px-4 text-left">Jam</th>
+                              <th className="py-2 px-4 text-left">Ruang</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {kelasDiambil.length > 0 ? (
+                              kelasDiambil.map((kls, idx) => {
+                                const mk = mataKuliah.find(
+                                  (m) => m.id === kls.mata_kuliah_id
+                                );
+                                const dsn = dosen.find((d) => d.id === kls.dosen_id);
 
-                            return (
-                              <tr
-                                key={kls.id}
-                                className={
-                                  idx % 2 === 0 ? "bg-white" : "bg-gray-100"
-                                }
-                              >
-                                <td className="py-2 px-4 font-medium">
-                                  {kls.kode || "-"}
+                                return (
+                                  <tr
+                                    key={kls.id}
+                                    className={
+                                      idx % 2 === 0 ? "bg-white" : "bg-gray-100"
+                                    }
+                                  >
+                                    <td className="py-2 px-4 font-medium">
+                                      {kls.kode || "-"}
+                                    </td>
+                                    <td className="py-2 px-4">{kls.nama || "-"}</td>
+                                    <td className="py-2 px-4">
+                                      {mk
+                                        ? `${mk.kode} - ${mk.nama} (${mk.sks} SKS)`
+                                        : "-"}
+                                    </td>
+                                    <td className="py-2 px-4">
+                                      {dsn ? `${dsn.nama} (NIDN: ${dsn.nidn})` : "-"}
+                                    </td>
+                                    <td className="py-2 px-4">{kls.hari || "-"}</td>
+                                    <td className="py-2 px-4">{kls.jam || "-"}</td>
+                                    <td className="py-2 px-4">{kls.ruang || "-"}</td>
+                                  </tr>
+                                );
+                              })
+                            ) : (
+                              <tr>
+                                <td
+                                  colSpan="7"
+                                  className="py-3 px-4 text-center italic text-gray-500"
+                                >
+                                  Belum mengambil kelas.
                                 </td>
-                                <td className="py-2 px-4">{kls.nama || "-"}</td>
-                                <td className="py-2 px-4">
-                                  {mk
-                                    ? `${mk.kode} - ${mk.nama} (${mk.sks} SKS)`
-                                    : "-"}
-                                </td>
-                                <td className="py-2 px-4">
-                                  {dsn ? `${dsn.nama} (NIDN: ${dsn.nidn})` : "-"}
-                                </td>
-                                <td className="py-2 px-4">{kls.hari || "-"}</td>
-                                <td className="py-2 px-4">{kls.jam || "-"}</td>
-                                <td className="py-2 px-4">{kls.ruang || "-"}</td>
                               </tr>
-                            );
-                          })
-                        ) : (
-                          <tr>
-                            <td
-                              colSpan="7"
-                              className="py-3 px-4 text-center italic text-gray-500"
-                            >
-                              Belum mengambil kelas.
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="text-center italic text-gray-500 py-4">
+                  Mahasiswa tidak ditemukan.
+                </p>
+              )}
+            </div>
+            <Pagination {...mahasiswaPagination} />
+          </>
         )}
       </Card>
 

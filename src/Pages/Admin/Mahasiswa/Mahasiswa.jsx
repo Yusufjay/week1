@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
+import Pagination from "@/Pages/Admin/Components/Pagination";
 import MahasiswaTable from "@/Pages/Admin/Mahasiswa/MahasiswaTable";
 import MahasiswaModal from "@/Pages/Admin/Mahasiswa/MahasiswaModal";
 
@@ -15,6 +16,7 @@ import {
 } from "@/Utils/Hooks/useMahasiswa";
 import { useKelas } from "@/Utils/Hooks/useKelas";
 import { useMataKuliah } from "@/Utils/Hooks/useMataKuliah";
+import { usePagination } from "@/Utils/Hooks/usePagination";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
@@ -25,6 +27,9 @@ const Mahasiswa = () => {
   const [form, setForm] = useState(emptyForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("nim");
+  const [sortOrder, setSortOrder] = useState("asc");
 
   const navigate = useNavigate();
   const { user } = useAuthStateContext();
@@ -37,6 +42,26 @@ const Mahasiswa = () => {
   const { mutate: store } = useStoreMahasiswa();
   const { mutate: update } = useUpdateMahasiswa();
   const { mutate: remove } = useDeleteMahasiswa();
+
+  const filteredMahasiswa = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = q
+      ? mahasiswa.filter(
+          (m) =>
+            m.nim?.toLowerCase().includes(q) ||
+            m.nama?.toLowerCase().includes(q)
+        )
+      : mahasiswa;
+
+    return [...filtered].sort((a, b) => {
+      const valA = String(a[sortBy] ?? "").toLowerCase();
+      const valB = String(b[sortBy] ?? "").toLowerCase();
+      const cmp = valA.localeCompare(valB, "id", { numeric: true });
+      return sortOrder === "asc" ? cmp : -cmp;
+    });
+  }, [mahasiswa, search, sortBy, sortOrder]);
+
+  const pagination = usePagination(filteredMahasiswa, 5);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -122,17 +147,57 @@ const Mahasiswa = () => {
           )}
         </div>
 
+        {/* Search & Sort */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          <input
+            type="text"
+            placeholder="Cari NIM atau nama mahasiswa..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm flex-grow focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm bg-white"
+          >
+            <option value="nim">Urutkan: NIM</option>
+            <option value="nama">Urutkan: Nama</option>
+            <option value="max_sks">Urutkan: Max SKS</option>
+          </select>
+          <select
+            value={sortOrder}
+            onChange={(e) => {
+              setSortOrder(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm bg-white"
+          >
+            <option value="asc">Asc (A-Z)</option>
+            <option value="desc">Desc (Z-A)</option>
+          </select>
+        </div>
+
         {isLoading ? (
           <p className="text-center py-4 text-gray-500">Memuat data mahasiswa...</p>
         ) : (
           permission.includes("mahasiswa.read") && (
-            <MahasiswaTable
-              data={mahasiswa}
-              onEdit={openEditModal}
-              onDelete={handleDelete}
-              onDetail={(id) => navigate(`/admin/mahasiswa/${id}`)}
-              getTotalSks={getTotalSks}
-            />
+            <>
+              <MahasiswaTable
+                data={pagination.pageData}
+                onEdit={openEditModal}
+                onDelete={handleDelete}
+                onDetail={(id) => navigate(`/admin/mahasiswa/${id}`)}
+                getTotalSks={getTotalSks}
+              />
+              <Pagination {...pagination} />
+            </>
           )
         )}
       </Card>

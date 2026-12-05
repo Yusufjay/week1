@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
+import Pagination from "@/Pages/Admin/Components/Pagination";
 import DosenTable from "@/Pages/Admin/Dosen/DosenTable";
 import DosenModal from "@/Pages/Admin/Dosen/DosenModal";
 
@@ -12,6 +13,7 @@ import {
   useUpdateDosen,
   useDeleteDosen,
 } from "@/Utils/Hooks/useDosen";
+import { usePagination } from "@/Utils/Hooks/usePagination";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
@@ -22,6 +24,9 @@ const Dosen = () => {
   const [form, setForm] = useState(emptyForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("nidn");
+  const [sortOrder, setSortOrder] = useState("asc");
 
   const { user } = useAuthStateContext();
   const permission = user?.permission || [];
@@ -30,6 +35,26 @@ const Dosen = () => {
   const { mutate: store } = useStoreDosen();
   const { mutate: update } = useUpdateDosen();
   const { mutate: remove } = useDeleteDosen();
+
+  const filteredDosen = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = q
+      ? dosen.filter(
+          (d) =>
+            d.nidn?.toLowerCase().includes(q) ||
+            d.nama?.toLowerCase().includes(q)
+        )
+      : dosen;
+
+    return [...filtered].sort((a, b) => {
+      const valA = String(a[sortBy] ?? "").toLowerCase();
+      const valB = String(b[sortBy] ?? "").toLowerCase();
+      const cmp = valA.localeCompare(valB, "id", { numeric: true });
+      return sortOrder === "asc" ? cmp : -cmp;
+    });
+  }, [dosen, search, sortBy, sortOrder]);
+
+  const pagination = usePagination(filteredDosen, 5);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -108,15 +133,55 @@ const Dosen = () => {
           )}
         </div>
 
+        {/* Search & Sort */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          <input
+            type="text"
+            placeholder="Cari NIDN atau nama dosen..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm flex-grow focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm bg-white"
+          >
+            <option value="nidn">Urutkan: NIDN</option>
+            <option value="nama">Urutkan: Nama</option>
+            <option value="max_sks">Urutkan: Max SKS</option>
+          </select>
+          <select
+            value={sortOrder}
+            onChange={(e) => {
+              setSortOrder(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm bg-white"
+          >
+            <option value="asc">Asc (A-Z)</option>
+            <option value="desc">Desc (Z-A)</option>
+          </select>
+        </div>
+
         {isLoading ? (
           <p className="text-center py-4 text-gray-500">Memuat data dosen...</p>
         ) : (
           permission.includes("dosen.read") && (
-            <DosenTable
-              data={dosen}
-              onEdit={openEditModal}
-              onDelete={handleDelete}
-            />
+            <>
+              <DosenTable
+                data={pagination.pageData}
+                onEdit={openEditModal}
+                onDelete={handleDelete}
+              />
+              <Pagination {...pagination} />
+            </>
           )
         )}
       </Card>

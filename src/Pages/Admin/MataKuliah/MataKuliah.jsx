@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import Card from "@/Pages/Admin/Components/Card";
 import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
+import Pagination from "@/Pages/Admin/Components/Pagination";
 import MataKuliahTable from "@/Pages/Admin/MataKuliah/MataKuliahTable";
 import MataKuliahModal from "@/Pages/Admin/MataKuliah/MataKuliahModal";
 
@@ -12,6 +13,7 @@ import {
   useUpdateMataKuliah,
   useDeleteMataKuliah,
 } from "@/Utils/Hooks/useMataKuliah";
+import { usePagination } from "@/Utils/Hooks/usePagination";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastError } from "@/Utils/Helpers/ToastHelpers";
 import { useAuthStateContext } from "@/Utils/Contexts/AuthContext";
@@ -22,6 +24,9 @@ const MataKuliah = () => {
   const [form, setForm] = useState(emptyForm);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("kode");
+  const [sortOrder, setSortOrder] = useState("asc");
 
   const { user } = useAuthStateContext();
   const permission = user?.permission || [];
@@ -30,6 +35,26 @@ const MataKuliah = () => {
   const { mutate: store } = useStoreMataKuliah();
   const { mutate: update } = useUpdateMataKuliah();
   const { mutate: remove } = useDeleteMataKuliah();
+
+  const filteredMataKuliah = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = q
+      ? mataKuliah.filter(
+          (m) =>
+            m.kode?.toLowerCase().includes(q) ||
+            m.nama?.toLowerCase().includes(q)
+        )
+      : mataKuliah;
+
+    return [...filtered].sort((a, b) => {
+      const valA = String(a[sortBy] ?? "").toLowerCase();
+      const valB = String(b[sortBy] ?? "").toLowerCase();
+      const cmp = valA.localeCompare(valB, "id", { numeric: true });
+      return sortOrder === "asc" ? cmp : -cmp;
+    });
+  }, [mataKuliah, search, sortBy, sortOrder]);
+
+  const pagination = usePagination(filteredMataKuliah, 5);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -108,15 +133,55 @@ const MataKuliah = () => {
           )}
         </div>
 
+        {/* Search & Sort */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          <input
+            type="text"
+            placeholder="Cari kode atau nama mata kuliah..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm flex-grow focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <select
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm bg-white"
+          >
+            <option value="kode">Urutkan: Kode</option>
+            <option value="nama">Urutkan: Nama</option>
+            <option value="sks">Urutkan: SKS</option>
+          </select>
+          <select
+            value={sortOrder}
+            onChange={(e) => {
+              setSortOrder(e.target.value);
+              pagination.setPage(1);
+            }}
+            className="border border-gray-300 px-3 py-1.5 rounded text-sm bg-white"
+          >
+            <option value="asc">Asc (A-Z)</option>
+            <option value="desc">Desc (Z-A)</option>
+          </select>
+        </div>
+
         {isLoading ? (
           <p className="text-center py-4 text-gray-500">Memuat data mata kuliah...</p>
         ) : (
           permission.includes("matakuliah.read") && (
-            <MataKuliahTable
-              data={mataKuliah}
-              onEdit={openEditModal}
-              onDelete={handleDelete}
-            />
+            <>
+              <MataKuliahTable
+                data={pagination.pageData}
+                onEdit={openEditModal}
+                onDelete={handleDelete}
+              />
+              <Pagination {...pagination} />
+            </>
           )
         )}
       </Card>
