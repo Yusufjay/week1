@@ -139,7 +139,7 @@ const Kelas = () => {
       return;
     }
 
-    // Aturan Tugas 13: 1 Mata Kuliah hanya boleh memiliki 1 Dosen / 1 Kelas
+    // Aturan 1 Mata Kuliah hanya boleh memiliki 1 Dosen / 1 Kelas
     const mkDipakai = kelas.find(
       (k) =>
         k.mata_kuliah_id === payload.mata_kuliah_id &&
