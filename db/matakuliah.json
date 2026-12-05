@@ -6,5 +6,7 @@
   { "id": "5", "kode": "A11.4705", "nama": "Rekayasa Perangkat Lunak", "sks": 3 },
   { "id": "6", "kode": "A11.4706", "nama": "Sistem Operasi", "sks": 3 },
   { "id": "7", "kode": "A11.4707", "nama": "Kecerdasan Buatan", "sks": 3 },
-  { "id": "8", "kode": "A11.4708", "nama": "Keamanan Informasi", "sks": 2 }
+  { "id": "8", "kode": "A11.4708", "nama": "Keamanan Informasi", "sks": 2 },
+  { "id": "9", "kode": "A11.4709", "nama": "Pemrograman Mobile", "sks": 3 },
+  { "id": "10", "kode": "A11.4710", "nama": "Cloud Computing", "sks": 3 }
 ]

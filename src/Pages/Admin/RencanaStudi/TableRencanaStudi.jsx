@@ -35,6 +35,15 @@ export default function TableRencanaStudi({
       {kelas.map((kls) => {
         const matkul = mataKuliah.find((m) => m.id === kls.mata_kuliah_id);
         const dosenPengampu = dosen.find((d) => d.id === kls.dosen_id);
+        const dosenTotalSks = dosenPengampu
+          ? (allKelas || kelas)
+              .filter((k) => k.dosen_id === dosenPengampu.id)
+              .map(
+                (k) =>
+                  mataKuliah.find((mk) => mk.id === k.mata_kuliah_id)?.sks || 0
+              )
+              .reduce((a, b) => a + b, 0)
+          : 0;
         const mhsIds = kls.mahasiswa_ids || [];
         const mhsInClass = mhsIds
           .map((id) => mahasiswa.find((m) => m.id === id))
@@ -65,6 +74,11 @@ export default function TableRencanaStudi({
                       ? `${dosenPengampu.nama} (NIDN: ${dosenPengampu.nidn})`
                       : "-"}
                   </strong>
+                  {dosenPengampu && (
+                    <span className="ml-2 text-xs text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                      Beban: {dosenTotalSks} / {dosenPengampu.max_sks || 12} SKS
+                    </span>
+                  )}
                 </p>
                 <p className="text-xs text-gray-600">
                   Jadwal: <strong>{kls.hari || "-"}</strong> | Jam:{" "}

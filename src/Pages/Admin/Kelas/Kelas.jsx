@@ -139,6 +139,34 @@ const Kelas = () => {
       return;
     }
 
+    // Aturan Tugas 13: 1 Mata Kuliah hanya boleh memiliki 1 Dosen / 1 Kelas
+    const mkDipakai = kelas.find(
+      (k) =>
+        k.mata_kuliah_id === payload.mata_kuliah_id &&
+        (!isEdit || k.id !== form.id)
+    );
+    if (mkDipakai) {
+      toastError("Mata kuliah ini sudah memiliki kelas & dosen pengampu!");
+      return;
+    }
+
+    // Validasi Max SKS Dosen
+    const kelasSks =
+      mataKuliah.find((m) => m.id === payload.mata_kuliah_id)?.sks || 0;
+    const totalSksDosen = kelas
+      .filter(
+        (k) => k.dosen_id === payload.dosen_id && (!isEdit || k.id !== form.id)
+      )
+      .map((k) => mataKuliah.find((m) => m.id === k.mata_kuliah_id)?.sks || 0)
+      .reduce((acc, curr) => acc + curr, 0);
+    const maxSksDosen =
+      dosen.find((d) => d.id === payload.dosen_id)?.max_sks || 12;
+
+    if (totalSksDosen + kelasSks > maxSksDosen) {
+      toastError(`Dosen melebihi batas maksimal SKS (${maxSksDosen} SKS)`);
+      return;
+    }
+
     if (isEdit) {
       confirmUpdate(() => {
         update({ id: form.id, data: payload });
@@ -156,6 +184,13 @@ const Kelas = () => {
     store(payload);
     closeModal();
   };
+
+  const mataKuliahTersedia = useMemo(() => {
+    const dipakai = kelas
+      .filter((k) => !isEdit || k.id !== form.id)
+      .map((k) => k.mata_kuliah_id);
+    return mataKuliah.filter((m) => !dipakai.includes(m.id));
+  }, [kelas, mataKuliah, isEdit, form.id]);
 
   const handleDelete = (id) => {
     confirmDelete(() => {
@@ -235,7 +270,7 @@ const Kelas = () => {
         isOpen={isModalOpen}
         isEdit={isEdit}
         form={form}
-        mataKuliah={mataKuliah}
+        mataKuliah={mataKuliahTersedia}
         dosen={dosen}
         onChange={handleChange}
         onClose={closeModal}

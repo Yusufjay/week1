@@ -182,6 +182,16 @@ const RencanaStudi = () => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
+  const mataKuliahSudahDipakai = useMemo(
+    () => kelas.map((k) => k.mata_kuliah_id),
+    [kelas]
+  );
+
+  const mataKuliahBelumAdaKelas = useMemo(
+    () => mataKuliah.filter((m) => !mataKuliahSudahDipakai.includes(m.id)),
+    [mataKuliah, mataKuliahSudahDipakai]
+  );
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const payload = {
@@ -211,6 +221,27 @@ const RencanaStudi = () => {
     const exists = kelas.find((k) => k.kode === payload.kode);
     if (exists) {
       toastError("Kode kelas sudah terdaftar!");
+      return;
+    }
+
+    // Aturan Tugas 13: 1 Mata Kuliah hanya boleh memiliki 1 Dosen / 1 Kelas
+    const mkDipakai = kelas.find((k) => k.mata_kuliah_id === payload.mata_kuliah_id);
+    if (mkDipakai) {
+      toastError("Mata kuliah ini sudah memiliki dosen pengampu!");
+      return;
+    }
+
+    // Validasi Max SKS Dosen saat membuat kelas baru
+    const kelasSks =
+      mataKuliah.find((m) => m.id === payload.mata_kuliah_id)?.sks || 0;
+    const totalSksDosen = kelas
+      .filter((k) => k.dosen_id === payload.dosen_id)
+      .map((k) => mataKuliah.find((m) => m.id === k.mata_kuliah_id)?.sks || 0)
+      .reduce((acc, curr) => acc + curr, 0);
+    const maxSksDosen = getDosenMaxSks(payload.dosen_id);
+
+    if (totalSksDosen + kelasSks > maxSksDosen) {
+      toastError(`Dosen melebihi batas maksimal SKS (${maxSksDosen} SKS)`);
       return;
     }
 
@@ -420,7 +451,7 @@ const RencanaStudi = () => {
         onSubmit={handleSubmit}
         form={form}
         dosen={dosen}
-        mataKuliah={mataKuliah}
+        mataKuliah={mataKuliahBelumAdaKelas}
       />
     </>
   );

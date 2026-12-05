@@ -13,6 +13,8 @@ import {
   useUpdateDosen,
   useDeleteDosen,
 } from "@/Utils/Hooks/useDosen";
+import { useKelas } from "@/Utils/Hooks/useKelas";
+import { useMataKuliah } from "@/Utils/Hooks/useMataKuliah";
 import { usePagination } from "@/Utils/Hooks/usePagination";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
 import { toastError } from "@/Utils/Helpers/ToastHelpers";
@@ -32,6 +34,8 @@ const Dosen = () => {
   const permission = user?.permission || [];
 
   const { data: dosen = [], isLoading } = useDosen();
+  const { data: kelas = [] } = useKelas();
+  const { data: mataKuliah = [] } = useMataKuliah();
   const { mutate: store } = useStoreDosen();
   const { mutate: update } = useUpdateDosen();
   const { mutate: remove } = useDeleteDosen();
@@ -121,6 +125,13 @@ const Dosen = () => {
     });
   };
 
+  const getTotalSks = (dosenId) => {
+    return kelas
+      .filter((k) => k.dosen_id === dosenId)
+      .map((k) => mataKuliah.find((mk) => mk.id === k.mata_kuliah_id)?.sks || 0)
+      .reduce((a, b) => a + b, 0);
+  };
+
   return (
     <>
       <Card>
@@ -179,6 +190,7 @@ const Dosen = () => {
                 data={pagination.pageData}
                 onEdit={openEditModal}
                 onDelete={handleDelete}
+                getTotalSks={getTotalSks}
               />
               <Pagination {...pagination} />
             </>
